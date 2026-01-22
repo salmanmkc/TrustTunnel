@@ -160,69 +160,6 @@ A counter is a cumulative metric that represents a single monotonically increasi
 
 **Examples:** `inbound_traffic_bytes`, `outbound_traffic_bytes`
 
-## Monitoring Best Practices
-
-### Alert Examples
-
-**High number of outbound TCP connections:**
-```yaml
-- alert: HighOutboundTcpConnections
-  expr: outbound_tcp_sockets > 10000
-  for: 5m
-  labels:
-    severity: warning
-  annotations:
-    summary: "High number of outbound TCP connections"
-    description: "Endpoint has {{ $value }} active TCP connections"
-```
-
-**Growing number of UDP sockets (potential leak):**
-```yaml
-- alert: UdpSocketLeak
-  expr: rate(outbound_udp_sockets[5m]) > 0
-  for: 30m
-  labels:
-    severity: warning
-  annotations:
-    summary: "Potential UDP socket leak detected"
-    description: "UDP sockets growing continuously for 30 minutes"
-```
-
-**No active client sessions:**
-```yaml
-- alert: NoClientSessions
-  expr: sum(client_sessions) == 0
-  for: 10m
-  labels:
-    severity: info
-  annotations:
-    summary: "No active client sessions"
-    description: "Endpoint has no active client connections"
-```
-
-### Grafana Dashboard Queries
-
-**Total active connections:**
-```promql
-sum(client_sessions)
-```
-
-**Traffic rate by protocol:**
-```promql
-rate(inbound_traffic_bytes[1m])
-rate(outbound_traffic_bytes[1m])
-```
-
-**Connection efficiency (sockets per session):**
-```promql
-outbound_tcp_sockets / sum(client_sessions)
-```
-
-**Protocol distribution:**
-```promql
-sum by (protocol_type) (client_sessions)
-```
-
 ## Implementation Details
 
 ### Lifecycle Management
@@ -233,18 +170,6 @@ Metrics are automatically managed through RAII (Resource Acquisition Is Initiali
 - **TCP sockets:** Counter incremented when TCP connection established, decremented when closed
 - **UDP sockets:** Counter incremented when UDP association created, decremented when cleaned up
 - **Traffic counters:** Incremented as data flows through the pipe
-
-### Thread Safety
-
-All metrics are thread-safe and can be safely updated from multiple tokio tasks concurrently. The Prometheus client library handles synchronization internally.
-
-### Performance Impact
-
-Metrics collection has minimal performance impact:
-- Gauge updates: ~10-20ns per operation
-- Counter increments: ~10-20ns per operation
-- Memory overhead: ~100 bytes per metric + labels
-- No blocking operations on the hot path
 
 ## Troubleshooting
 
